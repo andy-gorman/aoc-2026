@@ -4,3 +4,4 @@
 //! taking the puzzle input as `&str`. Integration tests live in `tests/dayNN.rs`.
 
 pub mod day01;
+pub mod day02;
