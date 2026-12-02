@@ -1,0 +1,32 @@
+use std::{env, fs, process};
+
+use aoc2026::*;
+
+/// Usage: cargo run --release -- <day>   (e.g. `cargo run --release -- 1`)
+/// Reads the puzzle input from `inputs/dayNN.txt`.
+fn main() {
+    let day: u32 = env::args()
+        .nth(1)
+        .and_then(|d| d.parse().ok())
+        .unwrap_or_else(|| {
+            eprintln!("usage: aoc2026 <day>");
+            process::exit(1);
+        });
+
+    let path = format!("inputs/day{day:02}.txt");
+    let input = fs::read_to_string(&path).unwrap_or_else(|e| {
+        eprintln!("failed to read {path}: {e}");
+        process::exit(1);
+    });
+
+    let (p1, p2) = match day {
+        1 => (day01::part1(&input), day01::part2(&input)),
+        _ => {
+            eprintln!("day {day} is not implemented");
+            process::exit(1);
+        }
+    };
+
+    println!("Part 1: {p1}");
+    println!("Part 2: {p2}");
+}

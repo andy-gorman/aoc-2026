@@ -1,0 +1,6 @@
+//! Advent of Code 2026 solutions.
+//!
+//! One module per day (`src/dayNN.rs`), each exposing `part1` and `part2`
+//! taking the puzzle input as `&str`. Integration tests live in `tests/dayNN.rs`.
+
+pub mod day01;
