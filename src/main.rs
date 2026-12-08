@@ -19,8 +19,18 @@ fn main() {
         process::exit(1);
     });
 
+    macro_rules! run {
+        ($day:ident) => {
+            (
+                $day::part1(&input).to_string(),
+                $day::part2(&input).to_string(),
+            )
+        };
+    }
+
     let (p1, p2) = match day {
-        1 => (day01::part1(&input), day01::part2(&input)),
+        1 => run!(day01),
+        3 => run!(day03),
         _ => {
             eprintln!("day {day} is not implemented");
             process::exit(1);
