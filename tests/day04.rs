@@ -20,5 +20,5 @@ fn part1_cases() {
 
 #[test]
 fn part2_example() {
-  assert_eq!(0, 0)
+    assert_eq!(0, 0)
 }
