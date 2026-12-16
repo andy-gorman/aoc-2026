@@ -2,6 +2,12 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::VecDeque;
 
+//#[derive(Default)]
+//struct Node {
+//    coord: (u32, u32),
+//    neighbors: HashSet<i32>,
+//}
+
 type Graph = HashMap<i32, HashSet<i32>>;
 
 pub fn part1(input: &str) -> usize {
@@ -29,8 +35,30 @@ pub fn part1(input: &str) -> usize {
     last as usize
 }
 
-pub fn part2(_input: &str) -> usize {
-    0
+pub fn part2(input: &str) -> usize {
+    let graph = parse(input);
+    let mut visited: HashSet<i32> = HashSet::new();
+    let mut q: VecDeque<i32> = VecDeque::new();
+    let coords = HashMap::from([(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]);
+
+    for (&node, neighbors) in &graph {
+        if neighbors.len() < 4 {
+            q.push_back(node);
+            visited.insert(node);
+        }
+    }
+
+    let mut last: i32 = -1;
+    while let Some(cur) = q.pop_front() {
+        last = cur;
+        for &neighbor in &graph[&cur] {
+            if !visited.contains(&neighbor) {
+                visited.insert(neighbor);
+                q.push_back(neighbor);
+            }
+        }
+    }
+    last as usize
 }
 
 fn parse(input: &str) -> Graph {
@@ -44,4 +72,9 @@ fn parse(input: &str) -> Graph {
         }
     }
     graph
+}
+
+fn bfs_with_path(seek: i32, current: i32, graph: &Graph, visited: &HashSet<i32>) {
+
+
 }

@@ -35,6 +35,7 @@ fn main() {
         4 => run!(day04),
         5 => run!(day05),
         6 => run!(day06),
+        7 => run!(day07),
         _ => {
             eprintln!("day {day} is not implemented");
             process::exit(1);
