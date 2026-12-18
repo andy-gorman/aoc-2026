@@ -70,7 +70,10 @@ fn to_trees(grid: &[Vec<Cell>]) -> Vec<Point> {
             row.iter()
                 .enumerate()
                 .filter(|&(_, &c)| c == Cell::Tree)
-                .map(move |(x, _)| Point { x: x as i32, y: y as i32 })
+                .map(move |(x, _)| Point {
+                    x: x as i32,
+                    y: y as i32,
+                })
         })
         .collect()
 }
