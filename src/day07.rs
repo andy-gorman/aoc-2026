@@ -4,16 +4,7 @@ use std::process;
 use std::str::FromStr;
 
 pub fn part1(input: &str) -> String {
-    let clues: HashMap<&str, Rule> = input
-        .lines()
-        .map(|s| -> (&str, Rule) {
-            let result = Rule::parse(s).unwrap_or_else(|e| {
-                eprintln!("invalid rule {s:?}: {e:?}");
-                process::exit(1);
-            });
-            (result.name(), result)
-        })
-        .collect();
+    let clues = parse_clues(input);
 
     let mut cache: HashMap<&str, Point> = HashMap::new();
     evaluate("SHOVEL", &clues, &mut cache).to_string()
@@ -33,6 +24,43 @@ pub fn part2(input: &str) -> String {
 
     let mut cache: HashMap<&str, Point> = HashMap::new();
     evaluate("X", &clues, &mut cache).to_string()
+}
+
+fn parse_clues<'a>(input: &'a str) -> HashMap<&'a str, Rule<'a>> {
+    let mut results: HashMap<&str, Rule> = HashMap::new();
+    let mut secondary: HashMap<&str, Rule> = HashMap::new();
+    input.lines().for_each(|s| {
+        let result = Rule::parse(s).unwrap_or_else(|e| {
+            eprintln!("invalid rule {s:?}: {e:?}");
+            process::exit(1);
+        });
+        results.insert(result.name(), result);
+        // OK I know how to do an if check here, but match feels more ergonomic
+        // but its exhaustive. Lets review with an LLM afterwards
+        if let Rule::Offset { delta, from, name } = result
+            && !results.contains_key(from)
+        {
+            secondary.insert(
+                from,
+                Rule::Offset {
+                    delta: Point(-delta.0, -delta.1),
+                    from: name,
+                    name: from,
+                },
+            );
+        } else if let Rule::Between { points, name } = result {
+            if (!results.contains_key(points.0) {
+            secondary.insert(
+                from,
+                Rule::Offset {
+                    delta: Point(-delta.0, -delta.1),
+                    from: name,
+                    name: from,
+                },
+            );
+        }
+    });
+    results
 }
 
 fn evaluate<'a>(
@@ -102,7 +130,7 @@ impl FromStr for Point {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 enum Rule<'a> {
     At {
         point: Point,
