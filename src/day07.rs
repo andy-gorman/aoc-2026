@@ -1,102 +1,85 @@
 use std::collections::HashMap;
+use std::collections::VecDeque;
 use std::fmt;
-use std::process;
 use std::str::FromStr;
 
 pub fn part1(input: &str) -> String {
     let clues = parse_clues(input);
-
-    let mut cache: HashMap<&str, Point> = HashMap::new();
-    evaluate("SHOVEL", &clues, &mut cache).to_string()
+    evaluate("SHOVEL", &clues).to_string()
 }
 
 pub fn part2(input: &str) -> String {
-    let clues: HashMap<&str, Rule> = input
+    let clues = parse_clues(input);
+    evaluate("X", &clues).to_string()
+}
+
+fn parse_clues<'a>(input: &'a str) -> Vec<Rule<'a>> {
+    input
         .lines()
-        .map(|s| -> (&str, Rule) {
-            let result = Rule::parse(s).unwrap_or_else(|e| {
-                eprintln!("invalid rule {s:?}: {e:?}");
-                process::exit(1);
-            });
-            (result.name(), result)
+        .flat_map(|line| {
+            let rule = Rule::parse(line).unwrap_or_else(|e| panic!("invalid rule {line:?}: {e:?}"));
+            if let Rule::Offset { delta, from, name } = rule {
+                return vec![
+                    rule,
+                    Rule::Offset {
+                        delta: Point(-delta.0, -delta.1),
+                        from: name,
+                        name: from,
+                    },
+                ];
+            }
+            vec![rule]
         })
-        .collect();
-
-    let mut cache: HashMap<&str, Point> = HashMap::new();
-    evaluate("X", &clues, &mut cache).to_string()
+        .collect()
 }
 
-fn parse_clues<'a>(input: &'a str) -> HashMap<&'a str, Rule<'a>> {
-    let mut results: HashMap<&str, Rule> = HashMap::new();
-    let mut secondary: HashMap<&str, Rule> = HashMap::new();
-    input.lines().for_each(|s| {
-        let result = Rule::parse(s).unwrap_or_else(|e| {
-            eprintln!("invalid rule {s:?}: {e:?}");
-            process::exit(1);
-        });
-        results.insert(result.name(), result);
-        // OK I know how to do an if check here, but match feels more ergonomic
-        // but its exhaustive. Lets review with an LLM afterwards
-        if let Rule::Offset { delta, from, name } = result
-            && !results.contains_key(from)
-        {
-            secondary.insert(
-                from,
-                Rule::Offset {
-                    delta: Point(-delta.0, -delta.1),
-                    from: name,
-                    name: from,
-                },
-            );
-        } else if let Rule::Between { points, name } = result {
-            if (!results.contains_key(points.0) {
-            secondary.insert(
-                from,
-                Rule::Offset {
-                    delta: Point(-delta.0, -delta.1),
-                    from: name,
-                    name: from,
-                },
-            );
-        }
-    });
-    results
-}
+fn evaluate(seek: &str, rules: &[Rule]) -> Point {
+    let mut locations: HashMap<&str, Point> = HashMap::new();
+    let mut remaining: VecDeque<&Rule> = rules.iter().collect();
 
-fn evaluate<'a>(
-    name: &'a str,
-    clues: &HashMap<&'a str, Rule<'a>>,
-    cache: &mut HashMap<&'a str, Point>,
-) -> Point {
-    let rule = clues
-        .get(name)
-        .unwrap_or_else(|| panic!("rule {name:?} does not exist"));
-
-    if let Some(&point) = cache.get(name) {
-        return point;
-    }
-
-    match rule {
-        Rule::At { point, .. } => {
-            cache.insert(name, *point);
-            *point
+    while !remaining.is_empty() {
+        let rule = remaining.pop_front().expect("Should be impossible");
+        if locations.contains_key(rule.name()) {
+            continue;
         }
-        Rule::Offset { delta, from, .. } => {
-            let result = evaluate(from, clues, cache) + *delta;
-            cache.insert(name, result);
-            result
-        }
-        Rule::Between { points, name } => {
-            let point_a = evaluate(points.0, clues, cache);
-            let point_b = evaluate(points.1, clues, cache);
-            let result = Point(
-                (point_a.0 + point_b.0).div_euclid(2),
-                (point_a.1 + point_b.1).div_euclid(2),
-            );
-            cache.insert(name, result);
-            result
+        match *rule {
+            Rule::At { point, name } => {
+                if name == seek {
+                    return point;
+                }
+                locations.insert(name, point);
+            }
+            Rule::Offset { delta, from, name } => {
+                let Some(&start) = locations.get(from) else {
+                    remaining.push_back(rule);
+                    continue;
+                };
+                let result = start + delta;
+                if name == seek {
+                    return result;
+                }
+                locations.insert(name, result);
+            }
+            Rule::Between { points, name } => {
+                let (Some(&point_a), Some(&point_b)) =
+                    (locations.get(points.0), locations.get(points.1))
+                else {
+                    remaining.push_back(rule);
+                    continue;
+                };
+
+                let result = Point(
+                    (point_a.0 + point_b.0).div_euclid(2),
+                    (point_a.1 + point_b.1).div_euclid(2),
+                );
+                if name == seek {
+                    return result;
+                }
+                locations.insert(name, result);
+            }
         }
     }
+    Point(0, 0)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
